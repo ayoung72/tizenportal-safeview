@@ -1,0 +1,9 @@
+{
+  "name": "tizenportal",
+  "version": "0.1.0",
+  "packageType": "app",
+  "appName": "TizenPortal SafeView",
+  "appPath": "app/index.html",
+  "keys": []
+}
+
