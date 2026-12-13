@@ -4,16 +4,16 @@ A TizenBrew application-module prototype for browsing in one view with a TV remo
 
 ## What it does
 
-- Loads one website at a time inside a sandboxed iframe.
-- Omits the iframe permissions that allow pop-up windows and top-level navigation.
-- Provides large Back, Forward, Reload, Home, address/search, and saved-site controls.
+- Loads pages through the optional SafeView LAN proxy so sites that reject embedded pages can be displayed.
+- Keeps the page in a sandboxed iframe with pop-up/new-window permissions omitted.
+- Provides large Back, Forward, Reload, Home, address/search, and saved-site controls, with directional focus movement for TV remotes.
 - Stores saved sites in local browser storage.
 
 ## Limits to understand
 
-- This is not a full browser engine and does not provide Brave Shields, ad blocking, tracker filtering, or fingerprinting defenses.
+- The proxy is a prototype. It does not provide Brave Shields, reliable ad/tracker filtering, or fingerprinting defenses.
 - Blocking pop-up windows does not stop a page from drawing an overlay or invisible controls inside its own content. The app cannot reliably inspect cross-origin page content to remove them.
-- Websites that set `X-Frame-Options` or a restrictive Content Security Policy may refuse to load in an iframe.
+- The proxy strips upstream frame restrictions, but complex sites that depend on direct origin behavior, service workers, downloads, sign-in, or advanced JavaScript navigation may still fail.
 - Some sign-in, playback, download, or cross-site storage features may not work in the sandbox.
 - The Samsung TV and its WebKit/Chromium build may ignore or incompletely implement iframe sandbox restrictions. This needs testing on the actual TV.
 
@@ -23,5 +23,7 @@ TizenBrew identifies this as an `app` module in `package.json`; its `appPath` po
 
 ## Status
 
-Prototype source only. It has not yet been run on the TV or verified against the TV's browser engine.
+Run `node outputs/safeview-proxy.mjs` on the PC while the TV is browsing. On the TV, choose Proxy and enter `http://192.168.20.9:8765` (use the PC's current LAN IP if it changes). The proxy rejects private/local network destinations. TV and PC must be on the same LAN, and Windows Firewall must allow inbound TCP 8765 on the private network.
+
+Popup windows are prevented by the iframe sandbox. Page content can still draw overlays or deceptive controls inside its own viewport; this prototype cannot reliably remove those.
 
