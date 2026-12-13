@@ -27,7 +27,7 @@ TizenBrew identifies this as an `app` module in `package.json`; its `appPath` po
 
 Run `node proxy/safeview-proxy.mjs` on the PC while the TV is browsing. On the TV, choose Proxy and enter `http://192.168.20.9:8765` (use the PC's current LAN IP if it changes). The proxy rejects private/local network destinations. TV and PC must be on the same LAN, and Windows Firewall must allow inbound TCP 8765 on the private network.
 
-TizenBrew can keep showing its cached module copy. To force this update on the TV, remove SafeView from Module Manager, add `ayoung72/tizenportal-safeview` again, then reopen it.
+TizenBrew's GitHub CDN path may keep a branch-cached copy. To force this build, remove SafeView from Module Manager, fully exit and reopen TizenBrew, then add the immutable module ref `ayoung72/tizenportal-safeview@ffa229425d6d0ff308765f431e05f2e6e36ab4b0` and reopen SafeView.
 
 Popup windows are prevented by the iframe sandbox. Page content can still draw overlays or deceptive controls inside its own viewport; this prototype cannot reliably remove those.
 
