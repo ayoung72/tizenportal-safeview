@@ -18,39 +18,36 @@
       --danger: #ffc86a;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: #090d14; }
-    .shell { min-height: 100vh; display: flex; flex-direction: column; }
-    header { padding: 22px 3vw 14px; background: #111827; border-bottom: 1px solid var(--line); }
-    .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 18px; }
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+    body { margin: 0; background: #090d14; }
+    .shell { width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+    header { flex: none; padding: 8px 1.2vw; background: #111827; border-bottom: 1px solid var(--line); }
+    .brand-row { display: none; }
     h1 { margin: 0; font-size: clamp(28px, 3.5vw, 52px); letter-spacing: .02em; }
     .mode { color: #cfe1ff; font-size: clamp(16px, 1.8vw, 24px); font-weight: 700; border: 1px solid #5077a9; border-radius: 999px; padding: 10px 18px; white-space: nowrap; }
-    .toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: stretch; }
-    button, input { min-height: 64px; border-radius: 12px; border: 1px solid var(--line); font-size: clamp(20px, 2vw, 28px); }
-    button { color: #f5f7fb; background: var(--panel-2); padding: 10px 22px; cursor: pointer; font-weight: 700; }
+    .toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+    button, input { height: clamp(42px, 6vh, 58px); min-height: 0; border-radius: 8px; border: 1px solid var(--line); font-size: clamp(17px, 2vw, 24px); }
+    button { color: #f5f7fb; background: var(--panel-2); padding: 6px 16px; cursor: pointer; font-weight: 700; }
     button:hover, button:focus, input:focus, #page:focus { outline: 4px solid var(--accent); outline-offset: 2px; }
     button:disabled { opacity: .45; cursor: default; outline: none; }
-    input { width: 100%; color: #101722; background: #f7f9fc; padding: 10px 20px; }
-    .nav-buttons { display: flex; gap: 10px; }
-    .status { min-height: 36px; color: var(--muted); font-size: clamp(16px, 1.5vw, 21px); margin: 14px 2px 0; }
-    .warning { padding: 12px 3vw; background: #352b17; color: #ffe5ae; border-bottom: 1px solid #8e6d2b; font-size: clamp(16px, 1.5vw, 21px); }
-    .bookmarks { display: flex; gap: 10px; overflow-x: auto; padding: 12px 3vw; background: #0e1420; }
+    input { width: 100%; color: #101722; background: #f7f9fc; padding: 6px 14px; }
+    .nav-buttons { display: contents; }
+    #forward, #reload, #home, #bookmark { display: none; }
+    #proxy-settings { grid-column: 4; }
+    .status, .warning, .bookmarks, footer { display: none !important; }
+    .bookmarks { display: none; }
     .bookmarks button { min-height: 46px; font-size: clamp(16px, 1.4vw, 19px); padding: 8px 16px; white-space: nowrap; }
-    main { flex: 1; min-height: 0; display: flex; padding: 18px 3vw 28px; }
-    .welcome, .page-frame { width: 100%; min-height: 58vh; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: #101724; }
+    main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; padding: 0; }
+    .welcome, .page-frame { width: 100%; height: 100%; min-height: 0; border: 0; border-radius: 0; overflow: hidden; background: #101724; }
     .welcome { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 48px; }
     .welcome h2 { font-size: clamp(30px, 4vw, 56px); margin: 0 0 14px; }
     .welcome p { max-width: 1000px; color: var(--muted); font-size: clamp(18px, 2vw, 27px); line-height: 1.5; }
-    .frame-wrap { position: relative; flex: 1; display: none; min-height: 58vh; }
-    .page-frame { display: block; width: 100%; height: 100%; min-height: 58vh; border-radius: 18px; }
-    .embed-note { position: absolute; right: 22px; bottom: 18px; max-width: 560px; background: rgba(12, 18, 28, .92); border: 1px solid var(--line); color: var(--muted); border-radius: 10px; padding: 10px 14px; font-size: 15px; pointer-events: none; }
-    footer { color: #8e9bb0; padding: 0 3vw 18px; font-size: 15px; }
+    .frame-wrap { position: relative; flex: 1 1 auto; display: none; width: 100%; min-height: 0; }
+    .page-frame { display: block; width: 100%; height: 100%; min-height: 0; border-radius: 0; }
+    .embed-note { display: none; }
     @media (max-width: 900px) {
-      header { padding-top: 16px; }
-      .brand-row { align-items: flex-start; flex-direction: column; gap: 10px; }
-      .toolbar { grid-template-columns: 1fr; }
-      .nav-buttons { display: grid; grid-template-columns: repeat(5, 1fr); }
-      .nav-buttons button, #go { min-height: 54px; }
-      .welcome, .page-frame, .frame-wrap { min-height: 55vh; }
+      .toolbar { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+      button { padding: 4px 10px; font-size: 17px; }
     }
   </style>
 </head>
@@ -67,11 +64,11 @@
           <button id="forward" type="button" aria-label="Forward" disabled>Forward</button>
           <button id="reload" type="button" aria-label="Reload" disabled>Reload</button>
           <button id="home" type="button" aria-label="Home">Home</button>
-          <button id="proxy-settings" type="button" aria-label="Proxy settings">Proxy</button>
           <button id="bookmark" type="button" aria-label="Save site" disabled>Save site</button>
         </div>
         <input id="address" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="Website address or search" placeholder="Enter a website or search">
         <button id="go" type="submit">Go</button>
+        <button id="proxy-settings" type="button" aria-label="Settings">Settings</button>
       </form>
       <div class="status" id="status" role="status" aria-live="polite">Safe View is ready. Enter a website or search above.</div>
     </header>
@@ -81,12 +78,10 @@
 
     <main>
       <section class="welcome" id="welcome">
-        <h2>Browse in one view</h2>
-        <p>Use the address bar above. A site cannot open a separate window or take over the whole app from Safe View.</p>
-        <p>For normal browsing, connect this module to SafeView Proxy running on your PC. It fetches pages and keeps navigation inside this single view.</p>
+        <h2>Enter a site above</h2>
       </section>
       <section class="frame-wrap" id="frame-wrap" aria-label="Website view">
-        <iframe class="page-frame" id="page" title="Website Safe View" sandbox="allow-forms allow-scripts" referrerpolicy="no-referrer"></iframe>
+        <iframe class="page-frame" id="page" title="Website Safe View" tabindex="0" sandbox="allow-forms allow-scripts" referrerpolicy="no-referrer"></iframe>
         <div class="embed-note">Safe View keeps this page in one window. New tabs and pop-up windows are disabled.</div>
       </section>
     </main>
@@ -164,6 +159,7 @@
         page.src = proxyBase.replace(/\/$/, '') + '/p?u=' + encodeURIComponent(target);
         status.textContent = 'Opening through SafeView Proxy. Pop-up windows are blocked.';
         setControls();
+        setTimeout(function () { page.focus(); if (page.contentWindow) page.contentWindow.focus(); }, 250);
       }
 
       function loadBookmarks() {
@@ -251,27 +247,13 @@
       });
       page.addEventListener('load', function () {
         if (historyIndex >= 0) status.textContent = 'SafeView Proxy active. Pop-up windows are blocked.';
+        page.focus();
       });
-      function moveRemoteFocus(direction) {
-        var elements = Array.prototype.slice.call(document.querySelectorAll(
-          '#back:not(:disabled), #forward:not(:disabled), #reload:not(:disabled), #home, #proxy-settings, #bookmark:not(:disabled), #address, #go, #bookmarks button, #page'
-        )).filter(function (element) {
-          return element.getClientRects().length > 0;
-        });
-        var active = document.activeElement;
-        if (active === address && (direction === 'ArrowLeft' || direction === 'ArrowRight')) return false;
-        var index = elements.indexOf(active);
-        if (index < 0) index = elements.indexOf(address);
-        if (index < 0) return false;
-        var delta = direction === 'ArrowLeft' || direction === 'ArrowUp' ? -1 : 1;
-        var next = elements[index + delta];
-        if (!next) return false;
-        next.focus();
-        return true;
-      }
       document.addEventListener('keydown', function (event) {
-        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-          if (event.target !== page && moveRemoteFocus(event.key)) event.preventDefault();
+        if (event.target === address && (event.key === 'ArrowDown' || event.key === 'ArrowRight')) {
+          event.preventDefault();
+          page.focus();
+          if (page.contentWindow) page.contentWindow.focus();
           return;
         }
         if (event.key === 'Escape' || event.key === 'Back' || event.keyCode === 10009) {
@@ -279,6 +261,13 @@
           if (historyIndex > 0) backButton.click();
           else address.focus();
         }
+      });
+      window.addEventListener('message', function (event) {
+        if (!event.data || event.data.safeview !== true) return;
+        if (event.data.action === 'back') {
+          if (historyIndex > 0) backButton.click();
+          else address.focus();
+        } else if (event.data.action === 'toolbar') address.focus();
       });
       loadBookmarks();
       showWelcome();
