@@ -23,7 +23,8 @@ TizenBrew identifies this as an `app` module in `package.json`; its `appPath` po
 
 ## Status
 
-Run `node outputs/safeview-proxy.mjs` on the PC while the TV is browsing. On the TV, choose Proxy and enter `http://192.168.20.9:8765` (use the PC's current LAN IP if it changes). The proxy rejects private/local network destinations. TV and PC must be on the same LAN, and Windows Firewall must allow inbound TCP 8765 on the private network.
+Run `node proxy/safeview-proxy.mjs` on the PC while the TV is browsing. On the TV, choose Proxy and enter `http://192.168.20.9:8765` (use the PC's current LAN IP if it changes). The proxy rejects private/local network destinations. TV and PC must be on the same LAN, and Windows Firewall must allow inbound TCP 8765 on the private network.
 
 Popup windows are prevented by the iframe sandbox. Page content can still draw overlays or deceptive controls inside its own viewport; this prototype cannot reliably remove those.
+
 
