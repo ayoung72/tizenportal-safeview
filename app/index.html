@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>TizenPortal SafeView</title>
+  <style>
+    :root {
+      font-family: Arial, Helvetica, sans-serif;
+      color: #f5f7fb;
+      background: #090d14;
+      --panel: #151c29;
+      --panel-2: #202a3b;
+      --muted: #aeb8c8;
+      --accent: #8bb8ff;
+      --line: #35445d;
+      --danger: #ffc86a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #090d14; }
+    .shell { min-height: 100vh; display: flex; flex-direction: column; }
+    header { padding: 22px 3vw 14px; background: #111827; border-bottom: 1px solid var(--line); }
+    .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: clamp(28px, 3.5vw, 52px); letter-spacing: .02em; }
+    .mode { color: #cfe1ff; font-size: clamp(16px, 1.8vw, 24px); font-weight: 700; border: 1px solid #5077a9; border-radius: 999px; padding: 10px 18px; white-space: nowrap; }
+    .toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: stretch; }
+    button, input { min-height: 64px; border-radius: 12px; border: 1px solid var(--line); font-size: clamp(20px, 2vw, 28px); }
+    button { color: #f5f7fb; background: var(--panel-2); padding: 10px 22px; cursor: pointer; font-weight: 700; }
+    button:hover, button:focus, input:focus { outline: 4px solid var(--accent); outline-offset: 2px; }
+    button:disabled { opacity: .45; cursor: default; outline: none; }
+    input { width: 100%; color: #101722; background: #f7f9fc; padding: 10px 20px; }
+    .nav-buttons { display: flex; gap: 10px; }
+    .status { min-height: 36px; color: var(--muted); font-size: clamp(16px, 1.5vw, 21px); margin: 14px 2px 0; }
+    .warning { padding: 12px 3vw; background: #352b17; color: #ffe5ae; border-bottom: 1px solid #8e6d2b; font-size: clamp(16px, 1.5vw, 21px); }
+    .bookmarks { display: flex; gap: 10px; overflow-x: auto; padding: 12px 3vw; background: #0e1420; }
+    .bookmarks button { min-height: 46px; font-size: clamp(16px, 1.4vw, 19px); padding: 8px 16px; white-space: nowrap; }
+    main { flex: 1; min-height: 0; display: flex; padding: 18px 3vw 28px; }
+    .welcome, .page-frame { width: 100%; min-height: 58vh; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: #101724; }
+    .welcome { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 48px; }
+    .welcome h2 { font-size: clamp(30px, 4vw, 56px); margin: 0 0 14px; }
+    .welcome p { max-width: 1000px; color: var(--muted); font-size: clamp(18px, 2vw, 27px); line-height: 1.5; }
+    .frame-wrap { position: relative; flex: 1; display: none; min-height: 58vh; }
+    .page-frame { display: block; width: 100%; height: 100%; min-height: 58vh; border-radius: 18px; }
+    .embed-note { position: absolute; right: 22px; bottom: 18px; max-width: 560px; background: rgba(12, 18, 28, .92); border: 1px solid var(--line); color: var(--muted); border-radius: 10px; padding: 10px 14px; font-size: 15px; pointer-events: none; }
+    footer { color: #8e9bb0; padding: 0 3vw 18px; font-size: 15px; }
+    @media (max-width: 900px) {
+      header { padding-top: 16px; }
+      .brand-row { align-items: flex-start; flex-direction: column; gap: 10px; }
+      .toolbar { grid-template-columns: 1fr; }
+      .nav-buttons { display: grid; grid-template-columns: repeat(5, 1fr); }
+      .nav-buttons button, #go { min-height: 54px; }
+      .welcome, .page-frame, .frame-wrap { min-height: 55vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand-row">
+        <h1>TizenPortal SafeView</h1>
+        <div class="mode">ONE WINDOW · POP-UPS BLOCKED</div>
+      </div>
+      <form class="toolbar" id="address-form">
+        <div class="nav-buttons" aria-label="Page controls">
+          <button id="back" type="button" aria-label="Back" disabled>Back</button>
+          <button id="forward" type="button" aria-label="Forward" disabled>Forward</button>
+          <button id="reload" type="button" aria-label="Reload" disabled>Reload</button>
+          <button id="home" type="button" aria-label="Home">Home</button>
+          <button id="bookmark" type="button" aria-label="Save site" disabled>Save site</button>
+        </div>
+        <input id="address" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="Website address or search" placeholder="Enter a website or search">
+        <button id="go" type="submit">Go</button>
+      </form>
+      <div class="status" id="status" role="status" aria-live="polite">Safe View is ready. Enter a website or search above.</div>
+    </header>
+
+    <div class="warning">TizenPortal keeps browsing in one view and blocks pop-up windows and page takeovers. Some sites refuse to load inside a protected view.</div>
+    <div class="bookmarks" id="bookmarks" aria-label="Saved sites"></div>
+
+    <main>
+      <section class="welcome" id="welcome">
+        <h2>Browse in one view</h2>
+        <p>Use the address bar above. A site cannot open a separate window or take over the whole app from Safe View.</p>
+        <p>If a site requires its own browser window, it may not work here. Use Home to return to this screen.</p>
+      </section>
+      <section class="frame-wrap" id="frame-wrap" aria-label="Website view">
+        <iframe class="page-frame" id="page" title="Website Safe View" sandbox="allow-forms allow-scripts allow-same-origin" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <div class="embed-note">Safe View blocks new windows. Some websites block embedded pages; if this area stays blank, try another site.</div>
+      </section>
+    </main>
+    <footer>Safe View blocks pop-ups and top-level page takeovers. It does not provide Brave-level ad, tracker, or fingerprinting protection.</footer>
+  </div>
+  <script>
+    (function () {
+      var form = document.getElementById('address-form');
+      var address = document.getElementById('address');
+      var status = document.getElementById('status');
+      var page = document.getElementById('page');
+      var welcome = document.getElementById('welcome');
+      var frameWrap = document.getElementById('frame-wrap');
+      var backButton = document.getElementById('back');
+      var forwardButton = document.getElementById('forward');
+      var reloadButton = document.getElementById('reload');
+      var bookmarkButton = document.getElementById('bookmark');
+      var historyItems = [];
+      var historyIndex = -1;
+      var bookmarkKey = 'tizenportal.bookmarks.v1';
+
+      function showWelcome(message) {
+        page.src = 'about:blank';
+        frameWrap.style.display = 'none';
+        welcome.style.display = 'flex';
+        backButton.disabled = historyIndex <= 0;
+        forwardButton.disabled = true;
+        reloadButton.disabled = true;
+        bookmarkButton.disabled = historyIndex < 0;
+        status.textContent = message || 'Safe View is ready. Enter a website or search above.';
+      }
+
+      function setControls() {
+        backButton.disabled = historyIndex <= 0;
+        forwardButton.disabled = historyIndex < 0 || historyIndex >= historyItems.length - 1;
+        reloadButton.disabled = historyIndex < 0;
+        bookmarkButton.disabled = historyIndex < 0;
+      }
+
+      function normalizeAddress(value) {
+        var input = value.trim();
+        if (!input) return null;
+        if (input.indexOf(' ') !== -1 || input.indexOf('.') === -1 && input.indexOf(':') === -1) {
+          return 'https://duckduckgo.com/?q=' + encodeURIComponent(input);
+        }
+        if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(input)) input = 'https://' + input;
+        var parsed;
+        try { parsed = new URL(input); }
+        catch (error) { return null; }
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+        if (parsed.username || parsed.password) return null;
+        var host = parsed.hostname.toLowerCase();
+        if (host === 'localhost' || host === '::1' || /^127\./.test(host)) return null;
+        if (window.location.origin && window.location.origin !== 'null' && parsed.origin === window.location.origin) return null;
+        return parsed.href;
+      }
+
+      function openAddress(value, addHistory) {
+        var target = normalizeAddress(value);
+        if (!target) {
+          status.textContent = 'That address is not allowed. Use a normal http or https website.';
+          address.focus();
+          return;
+        }
+        if (addHistory !== false) {
+          historyItems = historyItems.slice(0, historyIndex + 1);
+          historyItems.push(target);
+          historyIndex = historyItems.length - 1;
+        }
+        address.value = target;
+        welcome.style.display = 'none';
+        frameWrap.style.display = 'flex';
+        page.src = target;
+        status.textContent = 'Opening in Safe View. New windows and page takeovers are blocked.';
+        setControls();
+      }
+
+      function loadBookmarks() {
+        var list = document.getElementById('bookmarks');
+        var items = [];
+        try { items = JSON.parse(localStorage.getItem(bookmarkKey) || '[]'); }
+        catch (error) { items = []; }
+        list.innerHTML = '';
+        items.forEach(function (item) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = item.label;
+          button.addEventListener('click', function () { openAddress(item.url); });
+          list.appendChild(button);
+        });
+        if (!items.length) {
+          var empty = document.createElement('span');
+          empty.textContent = 'Saved sites will appear here';
+          empty.style.color = '#aeb8c8';
+          empty.style.padding = '12px 2px';
+          list.appendChild(empty);
+        }
+      }
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        openAddress(address.value);
+      });
+      document.getElementById('home').addEventListener('click', function () {
+        historyItems = [];
+        historyIndex = -1;
+        address.value = '';
+        showWelcome('Home. Enter a website or search above.');
+      });
+      bookmarkButton.addEventListener('click', function () {
+        if (historyIndex < 0) return;
+        var url = historyItems[historyIndex];
+        var items = [];
+        try { items = JSON.parse(localStorage.getItem(bookmarkKey) || '[]'); }
+        catch (error) { items = []; }
+        for (var i = 0; i < items.length; i += 1) {
+          if (items[i].url === url) {
+            status.textContent = 'This site is already saved.';
+            return;
+          }
+        }
+        var label;
+        try { label = new URL(url).hostname; }
+        catch (error) { label = url; }
+        items.push({ label: label, url: url });
+        try { localStorage.setItem(bookmarkKey, JSON.stringify(items)); }
+        catch (error) {
+          status.textContent = 'Could not save this site on the TV.';
+          return;
+        }
+        loadBookmarks();
+        status.textContent = 'Saved ' + label + '.';
+      });
+      backButton.addEventListener('click', function () {
+        if (historyIndex <= 0) return;
+        historyIndex -= 1;
+        openAddress(historyItems[historyIndex], false);
+      });
+      forwardButton.addEventListener('click', function () {
+        if (historyIndex >= historyItems.length - 1) return;
+        historyIndex += 1;
+        openAddress(historyItems[historyIndex], false);
+      });
+      reloadButton.addEventListener('click', function () {
+        if (historyIndex < 0) return;
+        page.src = historyItems[historyIndex];
+        status.textContent = 'Reloading in Safe View.';
+      });
+      page.addEventListener('load', function () {
+        if (historyIndex >= 0) status.textContent = 'Safe View is active. New windows and page takeovers are blocked.';
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' || event.key === 'Back' || event.keyCode === 10009) {
+          event.preventDefault();
+          if (historyIndex > 0) backButton.click();
+          else address.focus();
+        }
+      });
+      loadBookmarks();
+      showWelcome();
+    }());
+  </script>
+</body>
+</html>
+
