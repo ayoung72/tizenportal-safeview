@@ -1,8 +1,9 @@
 {
   "name": "tizenportal",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "packageType": "app",
   "appName": "TizenPortal SafeView",
+  "description": "Single-view Tizen TV browser with remote pointer navigation and popup blocking",
   "appPath": "app/index.html",
   "keys": []
 }
