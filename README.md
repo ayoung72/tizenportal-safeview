@@ -6,6 +6,8 @@ A TizenBrew application-module prototype for browsing in one view with a TV remo
 
 - Loads pages through the optional SafeView LAN proxy so sites that reject embedded pages can be displayed.
 - Keeps the page in a sandboxed iframe with pop-up/new-window permissions omitted.
+- Uses a full-screen website area with a compact address bar and Settings button.
+- Injects an on-page remote pointer: use the TV arrows to move it, Enter/OK to activate controls, and Back to return to the address bar or previous page.
 - Provides large Back, Forward, Reload, Home, address/search, and saved-site controls, with directional focus movement for TV remotes.
 - Stores saved sites in local browser storage.
 
@@ -26,5 +28,4 @@ TizenBrew identifies this as an `app` module in `package.json`; its `appPath` po
 Run `node proxy/safeview-proxy.mjs` on the PC while the TV is browsing. On the TV, choose Proxy and enter `http://192.168.20.9:8765` (use the PC's current LAN IP if it changes). The proxy rejects private/local network destinations. TV and PC must be on the same LAN, and Windows Firewall must allow inbound TCP 8765 on the private network.
 
 Popup windows are prevented by the iframe sandbox. Page content can still draw overlays or deceptive controls inside its own viewport; this prototype cannot reliably remove those.
-
 
