@@ -20,8 +20,11 @@ async function validate(raw){
 function proxify(value,base,origin){
   value=(value||'').trim();
   if(!value||/^(#|data:|javascript:|mailto:|tel:|blob:)/i.test(value))return value;
-  return origin+'/p?u='+encodeURIComponent(new URL(value,base).href);
+  const resolved=new URL(value,base);
+  if(resolved.origin===origin&&resolved.pathname==='/p')return resolved.href;
+  return origin+'/p?u='+encodeURIComponent(resolved.href);
 }
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function rewrite(html,base,origin){
   html=html.replace(/<base\b[^>]*>/ig,'');
   html=html.replace(/<meta\b[^>]*http-equiv\s*=\s*(['"]?)content-security-policy\1[^>]*>/ig,'');
@@ -41,11 +44,15 @@ document.addEventListener('click',function(e){if(e.isTrusted)gestureUntil=Date.n
 }
 const server=http.createServer(async(req,res)=>{
   const origin=`http://${req.headers.host||'192.168.20.9:'+PORT}`;
-  if(req.url==='/'||req.url.startsWith('/health')){res.writeHead(200,{'content-type':'text/plain; charset=utf-8'});return res.end('SafeView Proxy is running. TV proxy address: '+origin)}
+  const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Content-Type, Accept','access-control-allow-private-network':'true'};
+  if(req.method==='OPTIONS'){res.writeHead(204,cors);return res.end()}
+  if(req.url==='/'||req.url.startsWith('/health')){res.writeHead(200,{...cors,'content-type':'text/plain; charset=utf-8','cache-control':'no-store'});return res.end('SafeView Proxy is running. TV proxy address: '+origin)}
   if(!['GET','POST'].includes(req.method)||!req.url.startsWith('/p?')){res.writeHead(404);return res.end('Not found')}
+  let requestedUrl='';
   try{
     const incoming=new URL(req.url,origin),u=incoming.searchParams.get('u');
-    const targetUrl=new URL(await validate(u));
+    requestedUrl=await validate(u);
+    const targetUrl=new URL(requestedUrl);
     for(const [k,v] of incoming.searchParams)if(k!=='u')targetUrl.searchParams.append(k,v);
     let target=targetUrl.href,response,method=req.method,requestBody;
     if(method==='POST'){const chunks=[];let length=0;for await(const chunk of req){length+=chunk.length;if(length>2_000_000)throw Error('Form body is too large');chunks.push(chunk)}requestBody=Buffer.concat(chunks)}
@@ -61,8 +68,12 @@ const server=http.createServer(async(req,res)=>{
     const type=(response.headers.get('content-type')||'application/octet-stream').toLowerCase();
     if(type.includes('text/html'))body=Buffer.from(rewrite(body.toString('utf8'),target,origin));
     else if(type.includes('text/css'))body=Buffer.from(body.toString('utf8').replace(/url\((['"]?)(.*?)\1\)/ig,(m,q,v)=>`url(${q}${proxify(v,target,origin)}${q})`));
-    res.writeHead(response.status,{ 'content-type':type, 'content-length':body.length, 'x-content-type-options':'nosniff', 'cache-control':'no-store' });res.end(body);
-  }catch(e){res.writeHead(502,{'content-type':'text/plain; charset=utf-8'});res.end('SafeView Proxy could not load page: '+e.message)}
+    res.writeHead(response.status,{...cors,'content-type':type, 'content-length':body.length, 'x-content-type-options':'nosniff', 'cache-control':'no-store' });res.end(body);
+  }catch(e){
+    const page='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SafeView could not load this page</title><style>body{margin:0;background:#101724;color:#f5f7fb;font:24px Arial,sans-serif;padding:8vh 8vw}h1{font-size:36px}p{color:#c8d2e2;line-height:1.5}button{font-size:24px;padding:18px 28px;border-radius:10px;background:#263650;color:white;border:2px solid #769bd3}</style></head><body><h1>Could not open this page</h1><p>'+escapeHtml(e.message)+'</p><p>Same-window redirects are supported. Check the PC proxy connection or return to your recent sites.</p><button onclick="parent.postMessage({safeview:true,action:\'home\'},\'*\')">Home</button></body></html>';
+    const body=Buffer.from(rewrite(page,requestedUrl||origin+'/',origin));
+    res.writeHead(502,{...cors,'content-type':'text/html; charset=utf-8','content-length':body.length,'cache-control':'no-store'});res.end(body)
+  }
 });
 server.listen(PORT,'0.0.0.0',()=>console.log(`SafeView Proxy listening on http://192.168.20.9:${PORT}`));
 
