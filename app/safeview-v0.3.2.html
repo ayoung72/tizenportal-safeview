@@ -155,9 +155,11 @@
 
       function proxyIsReady() {
         try {
-          return fetch(proxyBase.replace(/\/$/, '') + '/health?check=' + Date.now(), { cache: 'no-store' })
+          var check = fetch(proxyBase.replace(/\/$/, '') + '/health?check=' + Date.now(), { cache: 'no-store' })
             .then(function (response) { return response.ok; })
             .catch(function () { return false; });
+          var timeout = new Promise(function (resolve) { setTimeout(function () { resolve(false); }, 5000); });
+          return Promise.race([check, timeout]);
         } catch (error) { return Promise.resolve(false); }
       }
 
@@ -318,7 +320,7 @@
       });
       page.addEventListener('load', function () {
         if (historyIndex >= 0) status.textContent = 'SafeView Proxy active. Pop-up windows are blocked.';
-        page.focus();
+        if (frameWrap.style.display !== 'none') page.focus();
       });
       document.addEventListener('keydown', function (event) {
         if (event.target === address && event.key === 'ArrowUp') {
