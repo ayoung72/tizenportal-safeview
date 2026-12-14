@@ -3,13 +3,24 @@ import dns from 'node:dns/promises';
 import net from 'node:net';
 
 const PORT=8765;
+function parseURL(raw,base){
+  if(raw===undefined||raw===null||String(raw).trim()==='')throw Error('Missing destination URL');
+  let value=String(raw).trim().replace(/&amp;/gi,'&');
+  if(/^https?%3a/i.test(value)){try{value=decodeURIComponent(value)}catch{}}
+  try{return new URL(value,base)}catch{}
+  for(let i=0;i<2;i++){
+    try{value=decodeURIComponent(value)}catch{break}
+    try{return new URL(value,base)}catch{}
+  }
+  throw Error('Invalid URL. The search or redirect supplied an address SafeView could not parse.');
+}
 function publicIP(value){
   if(net.isIPv4(value)){const p=value.split('.').map(Number);return !(p[0]===10||p[0]===127||p[0]===0||p[0]===169&&p[1]===254||p[0]===172&&p[1]>=16&&p[1]<=31||p[0]===192&&p[1]===168||p[0]>=224)}
   if(net.isIPv6(value)){const x=value.toLowerCase();return !(x==='::1'||x==='::'||x.startsWith('fc')||x.startsWith('fd')||x.startsWith('fe80:')||x.startsWith('::ffff:'))}
   return false;
 }
 async function validate(raw){
-  const u=new URL(raw);
+  const u=parseURL(raw);
   if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error('Only public HTTP and HTTPS pages are allowed');
   const host=u.hostname.replace(/^\[|\]$/g,'');
   if(host==='localhost')throw Error('Local addresses are blocked');
@@ -20,7 +31,7 @@ async function validate(raw){
 function proxify(value,base,origin){
   value=(value||'').trim();
   if(!value||/^(#|data:|javascript:|mailto:|tel:|blob:)/i.test(value))return value;
-  const resolved=new URL(value,base);
+  const resolved=parseURL(value,base);
   if(resolved.origin===origin&&resolved.pathname==='/p')return resolved.href;
   return origin+'/p?u='+encodeURIComponent(resolved.href);
 }
@@ -60,7 +71,7 @@ const server=http.createServer(async(req,res)=>{
       const headers={'user-agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36','accept':req.headers.accept||'*/*'};
       if(method==='POST'&&req.headers['content-type'])headers['content-type']=req.headers['content-type'];
       response=await fetch(target,{method,body:method==='POST'?requestBody:undefined,redirect:'manual',headers});
-      if(response.status>=300&&response.status<400&&response.headers.get('location')){target=await validate(new URL(response.headers.get('location'),target).href);if([301,302,303].includes(response.status)){method='GET';requestBody=undefined}continue}
+      if(response.status>=300&&response.status<400&&response.headers.get('location')){target=await validate(parseURL(response.headers.get('location'),target).href);if([301,302,303].includes(response.status)){method='GET';requestBody=undefined}continue}
       break;
     }
     if(response&&response.status>=300&&response.status<400&&response.headers.get('location'))throw Error('Redirect chain exceeded the 20-hop safety limit');
