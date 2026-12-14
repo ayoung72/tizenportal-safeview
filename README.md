@@ -8,6 +8,7 @@ A TizenBrew application-module prototype for browsing in one view with a TV remo
 - Keeps the page in a sandboxed iframe with pop-up/new-window permissions omitted.
 - Uses a full-screen website area with a compact address bar and Settings button.
 - Injects an on-page remote pointer: use the TV arrows to move it, Enter/OK to activate controls, and Back to return to the address bar or previous page.
+- Keeps same-window HTTP redirects and redirects opened by an intentional remote click inside the current page; unsolicited pop-up windows remain blocked.
 - Provides large Back, Forward, Reload, Home, address/search, and saved-site controls, with directional focus movement for TV remotes.
 - Stores saved sites in local browser storage.
 
