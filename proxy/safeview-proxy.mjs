@@ -27,22 +27,36 @@ function rewrite(html,base,origin){
   html=html.replace(/<meta\b[^>]*http-equiv\s*=\s*(['"]?)content-security-policy\1[^>]*>/ig,'');
   html=html.replace(/\s+target\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/ig,'');
   html=html.replace(/\b(href|src|action|formaction|poster|data)\s*=\s*("([^"]*)"|'([^']*)')/ig,(all,key,quoted,dq,sq)=>`${key}="${proxify(dq??sq,base,origin).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"`);
-  const remoteCursor=`<style id="safeview-cursor-style">#safeview-tv-cursor{position:fixed;left:50vw;top:50vh;width:26px;height:26px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #101820,0 1px 7px #000;background:rgba(44,137,255,.42);z-index:2147483647;pointer-events:none;transform:translate(-50%,-50%)}#safeview-tv-cursor:after{content:'';position:absolute;inset:6px;border-radius:50%;background:#fff}</style><div id="safeview-tv-cursor" aria-hidden="true"></div><script>(function(){var c=document.getElementById('safeview-tv-cursor'),x=innerWidth/2,y=innerHeight/2;function clamp(){x=Math.max(3,Math.min(innerWidth-3,x));y=Math.max(3,Math.min(innerHeight-3,y));c.style.left=x+'px';c.style.top=y+'px';var e=document.elementFromPoint(x,y);if(e&&e!==c)e.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,clientX:x,clientY:y,view:window}))}function send(action){try{parent.postMessage({safeview:true,action:action},'*')}catch(_){}}window.open=function(){return null};document.addEventListener('keydown',function(e){var k=e.key||'',code=e.keyCode||e.which,step=e.shiftKey?65:34;if(k==='ArrowLeft'||k==='Left'||code===37)x-=step;else if(k==='ArrowRight'||k==='Right'||code===39)x+=step;else if(k==='ArrowUp'||k==='Up'||code===38)y-=step;else if(k==='ArrowDown'||k==='Down'||code===40)y+=step;else if(k==='Enter'||k==='OK'||code===13||code===23){var t=document.elementFromPoint(x,y);if(t&&t!==c){var f=t.closest&&t.closest('a[href],button,input,select,textarea,label,[role=button],[onclick]');f=f||t;if(f.focus)f.focus();if(f.click)f.click();else f.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:x,clientY:y,view:window}))}e.preventDefault();e.stopImmediatePropagation();return}else if(k==='Back'||k==='Escape'||code===10009){send('back');e.preventDefault();e.stopImmediatePropagation();return}else return;e.preventDefault();e.stopImmediatePropagation();clamp()},true);document.addEventListener('mousemove',function(e){if(!e.isTrusted)return;x=e.clientX;y=e.clientY;clamp()},true);window.addEventListener('resize',clamp);clamp()})();</script>`;
+  const remoteCursor=`<style id="safeview-cursor-style">#safeview-tv-cursor{position:fixed;left:50vw;top:50vh;width:26px;height:26px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #101820,0 1px 7px #000;background:rgba(44,137,255,.42);z-index:2147483647;pointer-events:none;transform:translate(-50%,-50%)}#safeview-tv-cursor:after{content:'';position:absolute;inset:6px;border-radius:50%;background:#fff}</style><div id="safeview-tv-cursor" aria-hidden="true"></div><script>(function(){
+var c=document.getElementById('safeview-tv-cursor'),x=innerWidth/2,y=innerHeight/2,gestureUntil=0;
+function proxyUrl(raw){try{var u=new URL(raw,location.href);if(!/^https?:$/.test(u.protocol))return null;if(u.origin===location.origin&&u.pathname==='/p')return u.href;return location.origin+'/p?u='+encodeURIComponent(u.href)}catch(_){return null}}
+function clamp(){x=Math.max(3,Math.min(innerWidth-3,x));y=Math.max(3,Math.min(innerHeight-3,y));c.style.left=x+'px';c.style.top=y+'px';var e=document.elementFromPoint(x,y);if(e&&e!==c)e.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,clientX:x,clientY:y,view:window}))}
+function send(action){try{parent.postMessage({safeview:true,action:action},'*')}catch(_){}}
+window.open=function(url){if(url&&Date.now()<gestureUntil){var p=proxyUrl(url);if(p){location.assign(p);return window}}return null};
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var p=proxyUrl(a.href);if(p&&p!==a.href)a.href=p},true);
+document.addEventListener('keydown',function(e){if(e.isTrusted)gestureUntil=Date.now()+1200;var k=e.key||'',code=e.keyCode||e.which,step=e.shiftKey?65:34;if(k==='ArrowLeft'||k==='Left'||code===37)x-=step;else if(k==='ArrowRight'||k==='Right'||code===39)x+=step;else if(k==='ArrowUp'||k==='Up'||code===38)y-=step;else if(k==='ArrowDown'||k==='Down'||code===40)y+=step;else if(k==='Enter'||k==='OK'||code===13||code===23){var t=document.elementFromPoint(x,y);if(t&&t!==c){var f=t.closest&&t.closest('a[href],button,input,select,textarea,label,[role=button],[onclick]');f=f||t;if(f.focus)f.focus();if(f.click)f.click();else f.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:x,clientY:y,view:window}))}e.preventDefault();e.stopImmediatePropagation();return}else if(k==='Back'||k==='Escape'||code===10009){send('back');e.preventDefault();e.stopImmediatePropagation();return}else return;e.preventDefault();e.stopImmediatePropagation();clamp()},true);
+document.addEventListener('click',function(e){if(e.isTrusted)gestureUntil=Date.now()+1200},true);document.addEventListener('mousemove',function(e){if(!e.isTrusted)return;x=e.clientX;y=e.clientY;clamp()},true);window.addEventListener('resize',clamp);clamp()})();</script>`;
   if(/<\/body\s*>/i.test(html))html=html.replace(/<\/body\s*>/i,remoteCursor+'</body>');else html+=remoteCursor;
   return html;
 }
 const server=http.createServer(async(req,res)=>{
   const origin=`http://${req.headers.host||'192.168.20.9:'+PORT}`;
   if(req.url==='/'||req.url.startsWith('/health')){res.writeHead(200,{'content-type':'text/plain; charset=utf-8'});return res.end('SafeView Proxy is running. TV proxy address: '+origin)}
-  if(req.method!=='GET'||!req.url.startsWith('/p?')){res.writeHead(404);return res.end('Not found')}
+  if(!['GET','POST'].includes(req.method)||!req.url.startsWith('/p?')){res.writeHead(404);return res.end('Not found')}
   try{
-    const u=new URL(req.url,origin).searchParams.get('u');
-    let target=await validate(u), response;
-    for(let i=0;i<6;i++){
-      response=await fetch(target,{redirect:'manual',headers:{'user-agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36','accept':req.headers.accept||'*/*'}});
-      if(response.status>=300&&response.status<400&&response.headers.get('location')){target=await validate(new URL(response.headers.get('location'),target).href);continue}
+    const incoming=new URL(req.url,origin),u=incoming.searchParams.get('u');
+    const targetUrl=new URL(await validate(u));
+    for(const [k,v] of incoming.searchParams)if(k!=='u')targetUrl.searchParams.append(k,v);
+    let target=targetUrl.href,response,method=req.method,requestBody;
+    if(method==='POST'){const chunks=[];let length=0;for await(const chunk of req){length+=chunk.length;if(length>2_000_000)throw Error('Form body is too large');chunks.push(chunk)}requestBody=Buffer.concat(chunks)}
+    for(let i=0;i<20;i++){
+      const headers={'user-agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36','accept':req.headers.accept||'*/*'};
+      if(method==='POST'&&req.headers['content-type'])headers['content-type']=req.headers['content-type'];
+      response=await fetch(target,{method,body:method==='POST'?requestBody:undefined,redirect:'manual',headers});
+      if(response.status>=300&&response.status<400&&response.headers.get('location')){target=await validate(new URL(response.headers.get('location'),target).href);if([301,302,303].includes(response.status)){method='GET';requestBody=undefined}continue}
       break;
     }
+    if(response&&response.status>=300&&response.status<400&&response.headers.get('location'))throw Error('Redirect chain exceeded the 20-hop safety limit');
     let body=Buffer.from(await response.arrayBuffer());
     const type=(response.headers.get('content-type')||'application/octet-stream').toLowerCase();
     if(type.includes('text/html'))body=Buffer.from(rewrite(body.toString('utf8'),target,origin));
