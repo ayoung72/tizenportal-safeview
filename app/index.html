@@ -25,28 +25,31 @@
     .brand-row { display: none; }
     h1 { margin: 0; font-size: clamp(28px, 3.5vw, 52px); letter-spacing: .02em; }
     .mode { color: #cfe1ff; font-size: clamp(16px, 1.8vw, 24px); font-weight: 700; border: 1px solid #5077a9; border-radius: 999px; padding: 10px 18px; white-space: nowrap; }
-    .toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+    .toolbar { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
     button, input { height: clamp(42px, 6vh, 58px); min-height: 0; border-radius: 8px; border: 1px solid var(--line); font-size: clamp(17px, 2vw, 24px); }
     button { color: #f5f7fb; background: var(--panel-2); padding: 6px 16px; cursor: pointer; font-weight: 700; }
     button:hover, button:focus, input:focus, #page:focus { outline: 4px solid var(--accent); outline-offset: 2px; }
     button:disabled { opacity: .45; cursor: default; outline: none; }
     input { width: 100%; color: #101722; background: #f7f9fc; padding: 6px 14px; }
     .nav-buttons { display: contents; }
-    #forward, #reload, #home, #bookmark { display: none; }
-    #proxy-settings { grid-column: 4; }
+    #forward, #reload, #bookmark { display: none; }
+    #home { display: block; }
+    #proxy-settings { grid-column: 5; }
     .status, .warning, .bookmarks, footer { display: none !important; }
     .bookmarks { display: none; }
     .bookmarks button { min-height: 46px; font-size: clamp(16px, 1.4vw, 19px); padding: 8px 16px; white-space: nowrap; }
     main { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; padding: 0; }
     .welcome, .page-frame { width: 100%; height: 100%; min-height: 0; border: 0; border-radius: 0; overflow: hidden; background: #101724; }
-    .welcome { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 48px; }
+    .welcome { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; text-align: left; padding: clamp(20px, 3vw, 48px); overflow-y: auto; }
     .welcome h2 { font-size: clamp(30px, 4vw, 56px); margin: 0 0 14px; }
     .welcome p { max-width: 1000px; color: var(--muted); font-size: clamp(18px, 2vw, 27px); line-height: 1.5; }
+    .recent-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 14px; width: 100%; margin-top: 18px; }
+    .recent-list button { height: auto; min-height: 72px; text-align: left; padding: 14px 20px; overflow: hidden; text-overflow: ellipsis; }
     .frame-wrap { position: relative; flex: 1 1 auto; display: none; width: 100%; min-height: 0; }
     .page-frame { display: block; width: 100%; height: 100%; min-height: 0; border-radius: 0; }
     .embed-note { display: none; }
     @media (max-width: 900px) {
-      .toolbar { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+      .toolbar { grid-template-columns: auto auto minmax(0, 1fr) auto auto; }
       button { padding: 4px 10px; font-size: 17px; }
     }
   </style>
@@ -78,7 +81,9 @@
 
     <main>
       <section class="welcome" id="welcome">
-        <h2>Enter a site above</h2>
+        <h2>Recent sites and searches</h2>
+        <p id="home-message">Your latest searches and sites will be saved here.</p>
+        <div class="recent-list" id="recent-list"></div>
       </section>
       <section class="frame-wrap" id="frame-wrap" aria-label="Website view">
         <iframe class="page-frame" id="page" title="Website Safe View" tabindex="0" sandbox="allow-forms allow-scripts" referrerpolicy="no-referrer"></iframe>
@@ -102,10 +107,62 @@
       var historyItems = [];
       var historyIndex = -1;
       var bookmarkKey = 'tizenportal.bookmarks.v1';
+      var recentKey = 'tizenportal.recent.v1';
       var proxyKey = 'tizenportal.proxy.v1';
       var proxyBase = localStorage.getItem(proxyKey) || 'http://192.168.20.9:8765';
+      var navigationToken = 0;
+
+      function readRecent() {
+        try {
+          var rows = JSON.parse(localStorage.getItem(recentKey) || '[]');
+          return Array.isArray(rows) ? rows.filter(function (row) { return row && typeof row.url === 'string'; }) : [];
+        } catch (error) { return []; }
+      }
+
+      function recentLabel(url) {
+        try {
+          var parsed = new URL(url);
+          var term = parsed.searchParams.get('q') || parsed.searchParams.get('query') || parsed.searchParams.get('search_query');
+          if (term) return 'Search: ' + term;
+          return parsed.hostname + (parsed.pathname !== '/' ? parsed.pathname : '');
+        } catch (error) { return url; }
+      }
+
+      function saveRecent(url) {
+        var items = readRecent().filter(function (row) { return row.url !== url; });
+        items.unshift({ url: url, label: recentLabel(url) });
+        try { localStorage.setItem(recentKey, JSON.stringify(items.slice(0, 12))); }
+        catch (error) { return; }
+        renderRecent();
+      }
+
+      function renderRecent() {
+        var list = document.getElementById('recent-list');
+        var items = readRecent();
+        list.textContent = '';
+        items.forEach(function (item) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = item.label || recentLabel(item.url);
+          button.title = item.url;
+          button.addEventListener('click', function () { openAddress(item.url); });
+          list.appendChild(button);
+        });
+        document.getElementById('home-message').textContent = items.length
+          ? 'Choose a recent search or site, or enter a new one above.'
+          : 'Your latest searches and sites will be saved here.';
+      }
+
+      function proxyIsReady() {
+        try {
+          return fetch(proxyBase.replace(/\/$/, '') + '/health?check=' + Date.now(), { cache: 'no-store' })
+            .then(function (response) { return response.ok; })
+            .catch(function () { return false; });
+        } catch (error) { return Promise.resolve(false); }
+      }
 
       function showWelcome(message) {
+        navigationToken += 1;
         page.src = 'about:blank';
         frameWrap.style.display = 'none';
         welcome.style.display = 'flex';
@@ -113,6 +170,8 @@
         forwardButton.disabled = true;
         reloadButton.disabled = true;
         bookmarkButton.disabled = historyIndex < 0;
+        renderRecent();
+        if (message) document.getElementById('home-message').textContent = message;
         status.textContent = message || 'Safe View is ready. Enter a website or search above.';
       }
 
@@ -152,14 +211,27 @@
           historyItems = historyItems.slice(0, historyIndex + 1);
           historyItems.push(target);
           historyIndex = historyItems.length - 1;
+          saveRecent(target);
         }
         address.value = target;
-        welcome.style.display = 'none';
-        frameWrap.style.display = 'flex';
-        page.src = proxyBase.replace(/\/$/, '') + '/p?u=' + encodeURIComponent(target);
-        status.textContent = 'Opening through SafeView Proxy. Pop-up windows are blocked.';
+        welcome.style.display = 'flex';
+        frameWrap.style.display = 'none';
+        document.getElementById('home-message').textContent = 'Connecting to SafeView Proxy…';
+        var token = ++navigationToken;
+        proxyIsReady().then(function (ready) {
+          if (token !== navigationToken) return;
+          if (!ready) {
+            showWelcome('SafeView Proxy is not responding. Make sure it is running on your PC, then try again.');
+            address.focus();
+            return;
+          }
+          welcome.style.display = 'none';
+          frameWrap.style.display = 'flex';
+          page.src = proxyBase.replace(/\/$/, '') + '/p?u=' + encodeURIComponent(target);
+          status.textContent = 'Opening through SafeView Proxy. Pop-up windows are blocked.';
+          setTimeout(function () { page.focus(); if (page.contentWindow) page.contentWindow.focus(); }, 150);
+        });
         setControls();
-        setTimeout(function () { page.focus(); if (page.contentWindow) page.contentWindow.focus(); }, 250);
       }
 
       function loadBookmarks() {
@@ -189,11 +261,10 @@
         openAddress(address.value);
       });
       document.getElementById('home').addEventListener('click', function () {
-        historyItems = [];
-        historyIndex = -1;
         address.value = '';
-        showWelcome('Home. Enter a website or search above.');
-        address.focus();
+        showWelcome('');
+        var firstRecent = document.querySelector('#recent-list button');
+        if (firstRecent) firstRecent.focus(); else address.focus();
       });
       document.getElementById('proxy-settings').addEventListener('click', function () {
         var next = window.prompt('SafeView Proxy address on your PC', proxyBase);
@@ -250,7 +321,12 @@
         page.focus();
       });
       document.addEventListener('keydown', function (event) {
-        if (event.target === address && (event.key === 'ArrowDown' || event.key === 'ArrowRight')) {
+        if (event.target === address && event.key === 'ArrowUp') {
+          event.preventDefault();
+          document.getElementById('home').focus();
+          return;
+        }
+        if (event.target === address && (event.key === 'ArrowDown' || event.key === 'ArrowRight' && address.selectionEnd === address.value.length)) {
           event.preventDefault();
           page.focus();
           if (page.contentWindow) page.contentWindow.focus();
@@ -267,9 +343,12 @@
         if (event.data.action === 'back') {
           if (historyIndex > 0) backButton.click();
           else address.focus();
+        } else if (event.data.action === 'home') {
+          document.getElementById('home').click();
         } else if (event.data.action === 'toolbar') address.focus();
       });
       loadBookmarks();
+      renderRecent();
       showWelcome();
       address.focus();
     }());
